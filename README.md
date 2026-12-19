@@ -85,7 +85,14 @@ The base path is `/gw2-fractal-items/` and can be changed with the environment v
 
 - Backup: click "Export" in the app header (or open `/api/export`). This downloads a consistent copy of the database as `gw2-items-YYYY-MM-DD.db`, even while an update is running.
 - Restore: stop the server, then run `npm run db:import -- file.db`. The previous database is kept next to it as `gw2-items.db.bak-<timestamp>`. The script aborts if the server is still running.
-- Docker: stop the container, copy the file into the volume with `docker cp file.db <container>:/data/gw2-items.db` (back up the old file first), start the container again.
+- Docker: do not use `docker cp`. It creates the file as root, so the app (user `node`, UID 1000) can only read it, and leftover `gw2-items.db-wal`/`-shm` files from the old database can corrupt the new one. Instead stop the container, copy the file with a helper container (the old files are moved to `/data/old/`), then start it again. The volume name is usually `<project folder>_gw2-items-data`; check it with `docker volume ls`.
+
+    ```bash
+    docker compose stop
+    docker run --rm -v gw2-fractal-items_gw2-items-data:/data -v "$PWD/file.db":/import.db:ro alpine \
+      sh -c 'cd /data && mkdir -p old && mv gw2-items.db* old/ 2>/dev/null; cp /import.db gw2-items.db && chown -R 1000:1000 /data'
+    docker compose start
+    ```
 
 ## Configuration
 

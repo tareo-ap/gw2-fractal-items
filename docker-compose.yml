@@ -7,7 +7,7 @@ services:
     environment:
       # Automatic check for new game builds (image default is on, off disables it).
       # Schedule, all optional (defaults as shown):
-      # UPDATE_CHECK: "on"
+      UPDATE_CHECK: 'on'
       # UPDATE_CHECK_TZ: "Europe/Berlin"
       # UPDATE_CHECK_DAILY_AT: "06:00"
       # UPDATE_CHECK_PATCH_WINDOW: "Tue 17:00-19:00"
