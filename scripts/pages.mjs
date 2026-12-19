@@ -35,7 +35,9 @@ const mode = process.argv[2];
 
 if (mode === 'build') {
     if (!fs.existsSync(path.join(siteData, 'meta.json'))) {
-        fail('site-data/ is missing or empty. Run "npm run export:static" first and commit the result.');
+        fail(
+            'site-data/ is missing or empty. Run "npm run export:static" or fetch it from the pages-data branch, see README.',
+        );
     }
     run('npm run build --workspace web');
     fs.cpSync(siteData, path.join(dist, 'data'), { recursive: true });

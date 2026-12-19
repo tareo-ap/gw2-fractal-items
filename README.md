@@ -14,7 +14,7 @@ Public read-only version: https://tareo-ap.github.io/gw2-fractal-items/
 | `web/`       | React + Vite + TypeScript                                                                                          |
 | `shared/`    | Types and shared rules (filters, input validation, CSV format, logic of the static version) used by server and web |
 | `scripts/`   | Build of the static version (`build:pages`, `preview:pages`)                                                       |
-| `site-data/` | Export for GitHub Pages (JSON, committed; created by `npm run export:static`)                                      |
+| `site-data/` | Export for GitHub Pages (JSON, gitignored; created by `npm run export:static`, published on branch `pages-data`)   |
 
 In production it is a single process: the server serves the API under `/api/*` and the built frontend.
 During development Vite (port 5173) and the server (port 3000) run separately; Vite proxies `/api` to the server.
@@ -65,12 +65,42 @@ Workflow after a game patch:
 
 1. Update locally ("Update" button) and maintain the test status.
 2. `npm run export:static` writes the data to `site-data/` (the folder is emptied first). Another database file can be passed: `npm run export:static -- path/to/file.db`. The database is opened read-only, so the server may keep running. The script prints the file count and total size (target: below about 15 MB uncompressed).
-3. Commit `site-data/` and push to Forgejo; the push mirror brings it to GitHub.
-4. The GitHub Action `.github/workflows/pages.yml` builds with `npm run build:pages` on every push to `main` (or manually via "Run workflow") and publishes the site.
+3. Publish `site-data/` to the orphan branch `pages-data` (see below). `site-data/` is not tracked on `main`.
+4. A push to `pages-data` triggers the small workflow `.github/workflows/pages-data-pushed.yml`, which dispatches `.github/workflows/pages.yml` on `main`. `pages.yml` checks out `pages-data` into `site-data/`, builds with `npm run build:pages` and publishes the site. It also runs on every push to `main` and manually via "Run workflow".
 
 One-time setup on GitHub: Settings → Pages → Source "GitHub Actions".
 
-Published are all non-removed Fractal candidates of type Gizmo or Consumable, plus all items that appear in a change from the second completed update onwards (so that e.g. "Dungeon removed" stays visible). Changes of the first update (full import) are not included. Every export commit changes the JSON files (about 10 MB), so the repository grows with each patch.
+Published are all non-removed Fractal candidates of type Gizmo or Consumable, plus all items that appear in a change from the second completed update onwards (so that e.g. "Dungeon removed" stays visible). Changes of the first update (full import) are not included.
+
+### The `pages-data` branch
+
+`pages-data` is an orphan branch with a single commit that is replaced by force-push, so the history of `main` does not grow with the data (about 10 MB). It contains `site-data/**` and `.github/workflows/pages-data-pushed.yml`; the source of that workflow file is `scripts/pages-data-pushed.yml` on `main`.
+
+Get the data locally for `npm run build:pages`:
+
+```bash
+git fetch origin pages-data && git archive FETCH_HEAD site-data | tar -x
+```
+
+or create it from your own database with `npm run export:static`.
+
+Manual update of `pages-data` (until the automatic sync on the VM exists, planned as T3), after `npm run export:static`:
+
+```bash
+git worktree add --orphan -b pages-data-tmp ../pages-data-wt
+cp -r site-data ../pages-data-wt/
+mkdir -p ../pages-data-wt/.github/workflows
+cp scripts/pages-data-pushed.yml ../pages-data-wt/.github/workflows/pages-data-pushed.yml
+cd ../pages-data-wt
+git add -A
+git -c user.name=gw2-items-bot -c user.email=gw2-items-bot@localhost commit -m "Update site data"
+git push --force origin HEAD:pages-data
+cd -
+git worktree remove --force ../pages-data-wt
+git branch -D pages-data-tmp
+```
+
+The token that the push mirror to GitHub uses needs permission for workflow files, because the branch contains `.github/workflows/`: fine-grained token with Contents (read/write) and Workflows (read/write); classic token with `repo` and `workflow`.
 
 Local preview of the Pages version:
 

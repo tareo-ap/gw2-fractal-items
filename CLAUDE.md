@@ -76,5 +76,5 @@ Report in the thread which agent did what. Small, mechanical changes (typos, con
 - `npm run dev` runs the server with `node --watch`. Editing files under `server/` or `shared/` restarts it,
   which aborts a running item update (takes several minutes and cannot resume). If Dev says an update is running,
   only touch `web/` or wait.
-- `site-data/` is about 10 MB of JSON. Anything added to the export (e.g. descriptions) grows every export commit;
-  measure the size before changing the export format.
+- `site-data/` is about 10 MB of JSON. It lives on the `pages-data` branch, which is force-pushed with a single commit,
+  so the history of `main` does not grow. Still measure the export size before changing the export format.

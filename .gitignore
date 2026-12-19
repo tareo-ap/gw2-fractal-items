@@ -11,3 +11,6 @@ Thumbs.db
 sources/
 # Project documentation, local only (do not publish)
 docs/
+
+# Static export data lives on the pages-data branch
+site-data/

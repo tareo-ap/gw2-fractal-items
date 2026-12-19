@@ -1,6 +1,8 @@
 # Builds the static, read-only version and publishes it to GitHub Pages.
-# The data comes from site-data/ in the repo (generated locally with "npm run export:static" and committed);
-# the GW2 API is never called here.
+# The data comes from the orphan branch pages-data (site-data/ is no longer tracked on main); the GW2 API is never
+# called here. Pushing to pages-data starts this workflow via pages-data-pushed.yml (source: scripts/), which runs
+# "gh workflow run pages.yml --ref main"; the build therefore always runs from main, as the github-pages
+# environment expects.
 # One-time setup: GitHub -> Settings -> Pages -> Source: "GitHub Actions".
 name: Pages
 
@@ -25,6 +27,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: pages-data
+          path: pages-data
+      # Only site-data/ is wanted; moving it keeps .git and .github of pages-data out of the build.
+      # rm first: if site-data/ were still tracked on main, mv would silently create site-data/site-data.
+      - run: rm -rf site-data && mv pages-data/site-data site-data
       - uses: actions/setup-node@v4
         with:
           node-version: 24
