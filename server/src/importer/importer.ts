@@ -7,6 +7,13 @@ import { diffItem, hashItem, normalizeGameTypes } from './diff.js';
 /** How many items are written per DB transaction. */
 const WRITE_BLOCK_SIZE = 1000;
 
+/**
+ * Largest share of known (non-removed) items that may be missing from the live ID list. GW2 has about 70 000 items
+ * and a patch removes a handful, so more than this means the ID response is broken and the import is aborted.
+ * If a real patch ever removes more, every import fails until this limit is raised in the code.
+ */
+export const MAX_MISSING_SHARE = 0.05;
+
 // Thrown by Importer.start(); the route maps it to HTTP 409.
 export class ImportAlreadyRunningError extends Error {
     constructor() {
@@ -54,6 +61,7 @@ export class Importer {
     constructor(
         private readonly db: DatabaseSync,
         private readonly client: Gw2Client,
+        private readonly options: { maxMissingShare?: number } = {},
     ) {}
 
     /** Copy of the current progress (a copy, so callers cannot modify the internal state). */
@@ -91,6 +99,21 @@ export class Importer {
         // Set removes duplicate IDs.
         const ids = [...new Set(await this.client.getItemIds())];
         this.status.total = ids.length;
+
+        // Guard: a truncated or empty ID list would mark most known items as removed. Fail before anything is written.
+        const liveIds = new Set(ids);
+        const activeIds = (this.db.prepare('SELECT id FROM items WHERE removed = 0').all() as { id: number }[]).map(
+            (row) => row.id,
+        );
+        const missing = activeIds.filter((id) => !liveIds.has(id)).length;
+        const maxMissingShare = this.options.maxMissingShare ?? MAX_MISSING_SHARE;
+        if (activeIds.length > 0 && missing / activeIds.length > maxMissingShare) {
+            const percent = ((missing / activeIds.length) * 100).toFixed(1);
+            throw new Error(
+                `ID list from /v2/items looks incomplete: ${missing} of ${activeIds.length} known items missing ` +
+                    `(${percent} %, limit ${(maxMissingShare * 100).toFixed(1)} %). Nothing was written.`,
+            );
+        }
 
         // Phase 2: details in blocks of 200 IDs
         this.status.phase = 'details';

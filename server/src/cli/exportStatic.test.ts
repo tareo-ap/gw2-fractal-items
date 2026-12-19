@@ -73,7 +73,7 @@ describe('buildStaticExport', () => {
             { ...gizmo, id: 7, name: 'Trophy changes', type: 'Trophy', game_types: ['Pve'] },
             { ...gizmo, id: 8, name: 'Removed later, never changed', game_types: ['Pve'] },
         ]);
-        const { db, importer } = createTestImporter(api.url);
+        const { db, importer } = createTestImporter(api.url, { maxMissingShare: 1 });
         await runImport(importer);
         assert.deepEqual(
             buildStaticExport(db).items.map((i) => i.id),

@@ -104,10 +104,10 @@ export const guildHomesteadFixtureItems = (): Gw2Item[] => {
 
 /** In-memory DB plus importer against the fake server, without throttling and with short backoff. */
 // `:memory:` = SQLite database that lives only in RAM and vanishes on close.
-export function createTestImporter(apiUrl: string) {
+export function createTestImporter(apiUrl: string, options?: { maxMissingShare?: number }) {
     const db = openDatabase(':memory:');
     const client = new Gw2Client({ baseUrl: apiUrl, minIntervalMs: 0, retryBaseDelayMs: 1 });
-    return { db, importer: new Importer(db, client) };
+    return { db, importer: new Importer(db, client, options) };
 }
 
 /** Starts an import and waits for it to finish. */

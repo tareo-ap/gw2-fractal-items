@@ -4,7 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { Gw2Client } from '../gw2/client.js';
 import { createTestImporter, fixtureItems, runImport } from '../test/fixtures.js';
 import { startFakeGw2Api, type FakeGw2Api } from '../test/fakeGw2Api.js';
-import { failOrphanedUpdates, type Importer } from './importer.js';
+import { failOrphanedUpdates, MAX_MISSING_SHARE, type Importer } from './importer.js';
 
 let api: FakeGw2Api;
 let db: DatabaseSync;
@@ -42,7 +42,7 @@ const deFtsIds = (match: string) =>
 describe('Importer', () => {
     beforeEach(async () => {
         api = await startFakeGw2Api(fixtureItems());
-        ({ db, importer } = createTestImporter(api.url));
+        ({ db, importer } = createTestImporter(api.url, { maxMissingShare: 1 }));
     });
     afterEach(() => api.close());
 
@@ -233,6 +233,120 @@ describe('Importer', () => {
         const row = db.prepare('SELECT status, error FROM updates').get() as Record<string, string>;
         assert.equal(row.status, 'failed');
         assert.ok(row.error);
+    });
+});
+
+describe('ID list guard', () => {
+    // 40 generated items with IDs 1000-1039.
+    const generatedItems = () =>
+        Array.from({ length: 40 }, (_, index) => ({
+            ...fixtureItems()[0]!,
+            id: 1000 + index,
+            name: `Generated Item ${index}`,
+        }));
+    const removedCount = () =>
+        (db.prepare('SELECT COUNT(*) AS n FROM items WHERE removed = 1').get() as { n: number }).n;
+    const itemCount = () => (db.prepare('SELECT COUNT(*) AS n FROM items').get() as { n: number }).n;
+    // Removes the first `count` generated items from the fake API's ID list.
+    const dropFromApi = (count: number) => {
+        for (let id = 1000; id < 1000 + count; id++) api.items.delete(id);
+    };
+
+    beforeEach(async () => {
+        api = await startFakeGw2Api(generatedItems());
+    });
+    afterEach(() => api.close());
+
+    it('uses a 5 % default limit', () => {
+        assert.equal(MAX_MISSING_SHARE, 0.05);
+    });
+
+    it('does not block the first import into an empty database', async () => {
+        ({ db, importer } = createTestImporter(api.url));
+        const status = await runImport(importer);
+        assert.equal(status.phase, 'done');
+        assert.equal(itemCount(), 40);
+    });
+
+    it('does not block an empty ID list on an empty database', async () => {
+        api.items.clear();
+        ({ db, importer } = createTestImporter(api.url));
+        const status = await runImport(importer);
+        assert.equal(status.phase, 'done', String(status.error));
+        const update = db.prepare('SELECT added FROM updates WHERE id = ?').get(status.updateId) as { added: number };
+        assert.equal(update.added, 0);
+    });
+
+    it('imports when exactly 5 % of the known items are missing', async () => {
+        ({ db, importer } = createTestImporter(api.url));
+        await runImport(importer);
+        dropFromApi(2);
+        const status = await runImport(importer);
+        assert.equal(status.phase, 'done', String(status.error));
+        assert.equal(removedCount(), 2);
+    });
+
+    it('fails and writes nothing when more than 5 % are missing (default limit)', async () => {
+        ({ db, importer } = createTestImporter(api.url));
+        await runImport(importer);
+        const before = db.prepare('SELECT id, name, removed, hash FROM items ORDER BY id').all();
+        dropFromApi(3);
+        api.items.get(1039)!.name = 'Renamed'; // a change that must not be written either
+        const status = await runImport(importer);
+        assert.equal(status.phase, 'failed');
+        assert.match(status.error ?? '', /^ID list from \/v2\/items looks incomplete: 3 of 40/);
+        const update = db.prepare('SELECT status, error FROM updates WHERE id = ?').get(status.updateId) as Record<
+            string,
+            string
+        >;
+        assert.equal(update.status, 'failed');
+        assert.match(update.error!, /looks incomplete/);
+        assert.deepEqual(db.prepare('SELECT id, name, removed, hash FROM items ORDER BY id').all(), before);
+        assert.equal(removedCount(), 0);
+        assert.equal(changesOf(status.updateId!).length, 0);
+    });
+
+    it('respects a custom maxMissingShare', async () => {
+        ({ db, importer } = createTestImporter(api.url, { maxMissingShare: 1 }));
+        await runImport(importer);
+        dropFromApi(30);
+        const status = await runImport(importer);
+        assert.equal(status.phase, 'done', String(status.error));
+        assert.equal(removedCount(), 30);
+    });
+
+    it('fails on an empty ID list when the database is filled', async () => {
+        ({ db, importer } = createTestImporter(api.url));
+        await runImport(importer);
+        api.items.clear();
+        const status = await runImport(importer);
+        assert.equal(status.phase, 'failed');
+        assert.match(status.error ?? '', /looks incomplete: 40 of 40/);
+        assert.equal(removedCount(), 0);
+        assert.equal(changesOf(status.updateId!).length, 0);
+    });
+
+    it('does not count items that are already removed as active', async () => {
+        ({ db, importer } = createTestImporter(api.url));
+        await runImport(importer);
+        dropFromApi(2);
+        await runImport(importer); // 2 of 40 -> removed
+        // 38 active now. Dropping 2 more is 5.26 % (fails); if the removed ones counted it would be 5 % (passes).
+        api.items.delete(1002);
+        api.items.delete(1003);
+        const status = await runImport(importer);
+        assert.equal(status.phase, 'failed');
+        assert.match(status.error ?? '', /looks incomplete: 2 of 38/);
+        assert.equal(removedCount(), 2);
+    });
+
+    it('does not fail again for items that stay removed', async () => {
+        ({ db, importer } = createTestImporter(api.url));
+        await runImport(importer);
+        dropFromApi(2);
+        await runImport(importer);
+        const status = await runImport(importer); // same ID list: the 2 removed ones are not active any more
+        assert.equal(status.phase, 'done', String(status.error));
     });
 });
 

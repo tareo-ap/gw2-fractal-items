@@ -83,6 +83,30 @@ describe('BuildWatcher', () => {
         assert.equal(updateCount(), 1);
     });
 
+    it('retries after an import failed because of an incomplete ID list', async () => {
+        const generated = Array.from({ length: 40 }, (_, index) => ({
+            ...fixtureItems()[0]!,
+            id: 1000 + index,
+        }));
+        api.items = new Map(generated.map((item) => [item.id, item]));
+        await runImport(importer);
+        api.buildId = 123457;
+        for (let id = 1000; id < 1010; id++) api.items.delete(id); // 25 % missing
+        assert.equal(await watcher.checkNow(), 'started');
+        await importer.waitForIdle();
+        assert.equal(importer.getStatus().phase, 'failed');
+        // The baseline is still the last 'done' build, so the next check starts again
+        // (and fails again, because the API is still incomplete: 3 update rows in total).
+        assert.equal(await watcher.checkNow(), 'started');
+        await importer.waitForIdle();
+        assert.equal(updateCount(), 3);
+        api.items = new Map(generated.map((item) => [item.id, item]));
+        assert.equal(await watcher.checkNow(), 'started');
+        await importer.waitForIdle();
+        assert.equal(importer.getStatus().phase, 'done');
+        assert.equal(await watcher.checkNow(), 'unchanged');
+    });
+
     it('start/stop set enabled and nextCheckAt', () => {
         assert.equal(watcher.getStatus().enabled, false);
         watcher.start();

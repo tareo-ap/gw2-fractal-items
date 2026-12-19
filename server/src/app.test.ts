@@ -56,7 +56,7 @@ const putTest = (id: number | string, body: unknown) =>
 // node:test hooks: `before` runs once before all tests of this file, `after` once at the end.
 before(async () => {
     api = await startFakeGw2Api(fixtureItems());
-    ({ db, importer } = createTestImporter(api.url));
+    ({ db, importer } = createTestImporter(api.url, { maxMissingShare: 1 }));
     app = createApp(db, null, importer);
     await runImport(importer);
 });
@@ -428,7 +428,7 @@ describe('Type and subtype filter: edge cases', () => {
             { ...consumable, id: 215, name: 'Nameless Consumable', details: { type: 'Generic' } },
             { ...gizmo, id: 216, name: 'Vanishing Tonic' },
         ]);
-        const created = createTestImporter(edgeApi.url);
+        const created = createTestImporter(edgeApi.url, { maxMissingShare: 1 });
         edgeDb = created.db;
         edgeApp = createApp(edgeDb, null, created.importer);
         await runImport(created.importer);
@@ -889,7 +889,7 @@ describe('GET /api/updates/:id/changes (second import round)', () => {
             { ...potion, id: 7, name: 'Lost Potion', game_types: ['Dungeon', 'Pve'] },
             potion,
         ]);
-        const { db: chDb, importer: chImporter } = createTestImporter(chApi.url);
+        const { db: chDb, importer: chImporter } = createTestImporter(chApi.url, { maxMissingShare: 1 });
         chApp = createApp(chDb, null, chImporter);
         firstId = (await runImport(chImporter)).updateId!;
 
@@ -1092,7 +1092,7 @@ describe('GET /api/updates/compare (three import rounds)', () => {
             { ...gizmo, id: 3, name: 'Name Bounce', game_types: ['Pve'] },
             { ...gizmo, id: 4, name: 'Stable Gizmo', game_types: ['Pve'] },
         ]);
-        const created = createTestImporter(cmpApi.url);
+        const created = createTestImporter(cmpApi.url, { maxMissingShare: 1 });
         cmpDb = created.db;
         cmpApp = createApp(cmpDb, null, created.importer);
         u1 = (await runImport(created.importer)).updateId!;
