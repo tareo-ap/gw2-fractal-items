@@ -6,3 +6,4 @@ sources
 docs
 .git
 site-data
+pages-deploy-key*

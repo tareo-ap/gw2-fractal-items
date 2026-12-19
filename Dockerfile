@@ -13,6 +13,21 @@ COPY server server
 COPY web web
 RUN npm run build
 
+# Optional stage (docker compose profile pages-sync): publishes the static export to the pages-data branch.
+# Reuses everything from the build stage; only git and ssh are added. It sits before the runtime stage so that a
+# plain `docker build .` still builds the runtime image (the last stage).
+# Based on `build` on purpose: it already has all dependencies; the bigger image is acceptable.
+FROM build AS pages-sync
+RUN apt-get update && apt-get install -y --no-install-recommends git openssh-client \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /state && chown node:node /state
+COPY scripts/pages-data-pushed.yml scripts/
+ENV PAGES_WORKFLOW_FILE=/app/scripts/pages-data-pushed.yml
+USER node
+VOLUME /state
+# ENTRYPOINT (not CMD) so that `docker compose run --rm pages-sync once` passes "once" to the script.
+ENTRYPOINT ["node", "server/dist/server/src/cli/pagesSync.js"]
+
 # Stage 2: slim runtime image with production dependencies only
 FROM node:24-slim
 WORKDIR /app

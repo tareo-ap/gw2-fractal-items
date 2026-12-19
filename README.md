@@ -84,7 +84,7 @@ git fetch origin pages-data && git archive FETCH_HEAD site-data | tar -x
 
 or create it from your own database with `npm run export:static`.
 
-Manual update of `pages-data` (until the automatic sync on the VM exists, planned as T3), after `npm run export:static`:
+Manual update of `pages-data` (fallback if the automatic sync below is not used), after `npm run export:static`:
 
 ```bash
 git worktree add --orphan -b pages-data-tmp ../pages-data-wt
@@ -110,6 +110,62 @@ npm run preview:pages   # vite preview, the address (with base path) is printed
 ```
 
 The base path is `/gw2-fractal-items/` and can be changed with the environment variable `VITE_BASE` (e.g. `VITE_BASE=/ npm run build:pages` on Linux/macOS). `404.html` is a copy of `index.html` so that reloads and deep links such as `/gw2-fractal-items/items/123` work. `npm run build:pages` overwrites `web/dist`; the Docker image still uses `npm run build`.
+
+### Automatic Pages sync (optional)
+
+The optional container `pages-sync` publishes `pages-data` without manual steps. It runs once at container start and then at every time in `PAGES_SYNC_AT` (default 07:00 and 20:00, `Europe/Berlin`). Each run:
+
+1. Skips if an import is running in the app (checked before and after the download).
+2. Downloads `/api/export` from the app and builds the static export from it.
+3. Pushes one parentless commit as `gw2-items-bot` to `pages-data`, only if the content differs from the remote branch. Changes to the test status are therefore published as well, not only new game builds.
+
+Errors are logged and the next scheduled run continues. Setup on the Docker host, in the folder with `docker-compose.yml`:
+
+1. Create a deploy key. Never commit it: `.gitignore` covers `.env`, but not `pages-deploy-key*`.
+
+    ```bash
+    ssh-keygen -t ed25519 -f pages-deploy-key -N '' -C gw2-items-pages-sync
+    ```
+
+2. In Forgejo add `pages-deploy-key.pub`: repository → Settings → Deploy keys → Add, with write access enabled.
+3. The file `pages-deploy-key` must exist before the container starts. Otherwise Docker creates a directory at that path and the container exits with an error.
+4. Create `.env` next to `docker-compose.yml`:
+
+    ```
+    PAGES_REMOTE_URL=ssh://git@<forgejo-host>/<owner>/gw2-fractal-items.git
+    ```
+
+    | Variable           | Default                 | Meaning                                                             |
+    | ------------------ | ----------------------- | ------------------------------------------------------------------- |
+    | `PAGES_REMOTE_URL` | none (required)         | SSH URL of the Forgejo repository (`ssh://...` or `user@host:path`) |
+    | `PAGES_DEPLOY_KEY` | `./pages-deploy-key`    | Path of the private key on the host                                 |
+    | `PAGES_SYNC_AT`    | `07:00,20:00`           | Comma-separated daily times (`HH:MM`)                               |
+    | `PAGES_SYNC_TZ`    | `Europe/Berlin`         | Time zone for `PAGES_SYNC_AT`                                       |
+    | `APP_URL`          | `http://gw2-items:3000` | Address of the app from inside the compose network                  |
+
+5. Start it:
+
+    ```bash
+    docker compose --profile pages-sync up -d --build
+    ```
+
+    A plain `docker compose up -d` only starts `gw2-items`; it does not start `pages-sync`. Whether it leaves an already running `pages-sync` container untouched was not verified here.
+
+On the first connection the SSH host key of Forgejo is pinned in the volume `pages-sync-state` (`known_hosts`, `accept-new`). A changed host key is rejected. If it changed legitimately, remove the pinned key and restart:
+
+```bash
+docker compose --profile pages-sync run --rm --entrypoint rm pages-sync /state/known_hosts
+docker compose --profile pages-sync restart pages-sync
+```
+
+Operation:
+
+- Logs: `docker compose logs -f pages-sync`
+- One manual run (exit code 0/1): `docker compose run --rm pages-sync once`. Do not run it at the same time as a scheduled run; both use the volume `pages-sync-state`.
+- After code changes: `git pull`, then `docker compose --profile pages-sync up -d --build`. Not while an import is running.
+- Stop: `docker compose --profile pages-sync stop pages-sync`. Disable permanently: `docker compose --profile pages-sync rm -sf pages-sync` and use `docker compose up -d` without the profile.
+
+The deploy key can push to every branch of the repository. Protect `main` in Forgejo if that matters.
 
 ## Backup and moving
 

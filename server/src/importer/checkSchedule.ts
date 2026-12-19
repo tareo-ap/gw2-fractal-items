@@ -43,7 +43,7 @@ export function describeSchedule(config: CheckScheduleConfig): AutoCheckSchedule
 }
 
 // "HH:MM" -> minutes since midnight, or null if invalid.
-const parseTime = (value: string): number | null => {
+export const parseTime = (value: string): number | null => {
     const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
     if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return null;
     return Number(match[1]) * 60 + Number(match[2]);

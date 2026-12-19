@@ -17,5 +17,28 @@ services:
     volumes:
       - gw2-items-data:/data # named volume, holds the SQLite database
 
+  # Publishes the static export to the pages-data branch. Only started with: docker compose --profile pages-sync up -d
+  # Setup (PAGES_REMOTE_URL and PAGES_DEPLOY_KEY in .env) is described in the README.
+  pages-sync:
+    profiles: [pages-sync]
+    build:
+      context: .
+      target: pages-sync
+    image: gw2-items-pages-sync:latest
+    container_name: gw2-items-pages-sync
+    init: true # forwards SIGTERM so the container stops at once
+    restart: unless-stopped
+    depends_on:
+      - gw2-items
+    environment:
+      PAGES_REMOTE_URL: ${PAGES_REMOTE_URL:-}
+      PAGES_SYNC_AT: ${PAGES_SYNC_AT:-07:00,20:00}
+      PAGES_SYNC_TZ: ${PAGES_SYNC_TZ:-Europe/Berlin}
+      APP_URL: ${APP_URL:-http://gw2-items:3000}
+    volumes:
+      - pages-sync-state:/state # scratch git repo and pinned known_hosts
+      - ${PAGES_DEPLOY_KEY:-./pages-deploy-key}:/run/secrets/deploy_key:ro
+
 volumes:
   gw2-items-data:
+  pages-sync-state:
