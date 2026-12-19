@@ -1,0 +1,18 @@
+# Lives on the pages-data branch only (copied there by the pages-sync job). A push to pages-data starts the real
+# Pages build, which runs from main: workflows triggered by GITHUB_TOKEN may only use workflow_dispatch.
+name: Pages data pushed
+
+on:
+  push:
+    branches: [pages-data]
+
+permissions:
+  actions: write
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run pages.yml --ref main --repo ${{ github.repository }}
+        env:
+          GH_TOKEN: ${{ github.token }}
