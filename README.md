@@ -37,6 +37,8 @@ On startup the server logs its port and database path. If the port is taken, it 
 Data is loaded with the "Update" button: the first run fetches all items from the GW2 API
 (several hundred requests, throttled to 5 per second), later runs compare against the cache.
 
+Safety check: if the ID list from `/v2/items` looks incomplete (more than 5 % of the known, non-removed items are missing), the update fails before anything is written, so that a truncated API response does not mark items as removed. The first import (empty database) is not checked. If a real patch ever removes more than 5 %, the limit `MAX_MISSING_SHARE` in `server/src/importer/importer.ts` has to be raised.
+
 The interface is available in English (default) and German; the "EN | DE" switch is at the top right and the browser remembers the choice.
 In German, item names and descriptions are shown in German too (falling back to English), and search finds German and English terms.
 Each update therefore also loads the German texts and takes about twice as long (roughly 14 instead of 7 minutes).
@@ -46,6 +48,24 @@ The currently filtered list (all results, including candidates and test results)
 
 During development the database is stored in `data/gw2-items.db` (excluded via `.gitignore`).
 
+### Filters and views
+
+Views (tabs): Gizmos, Consumables, Tonics (across both item types), All. Filter defaults:
+
+| Filter                                 | Default | Effect                                                                                                                                                                |
+| -------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Candidate (`candidate`)                | yes     | Only items whose `game_types` contain `Dungeon`                                                                                                                       |
+| Hide placeholders                      | on      | Hides items without a name or icon and names like `((906936))` or `[[913817]]`                                                                                        |
+| Hide Food, Utility, ... (`hideCommon`) | on      | Hides consumables of the subtypes Food, Utility, Unlock, Transmutation, Currency, plus Mastery Points, Emote Tomes and currency packs. Not applied in the Tonics view |
+| Hide auto-consumed                     | on      | Hides items whose English description says they are consumed automatically when acquired (text based, the API has no flag for it)                                     |
+| Hide guild hall & homestead            | on      | Hides items with `details.guild_upgrade_id` and Consumables/Gizmos whose English name or description mentions "homestead"                                             |
+| Item type (chips)                      | both    | Tonics view only: Gizmo and/or Consumable                                                                                                                             |
+| Subtype (chips)                        | all     | Consumables view only; subtypes already hidden by "Hide Food, Utility, ..." are greyed out                                                                            |
+
+Rarity, game type, test status ("Retest" = tested before the game types changed), removed items and sorting can be set as well. In the table layout a description column is shown (three lines, full text as tooltip). It can be switched off in the settings menu; the choice is stored in the browser.
+
+Existing databases are migrated automatically on startup (e.g. the guild hall filter back-fills `guild_upgrade_id` from the stored data), so no re-import is needed.
+
 ## Docker
 
 ```bash
@@ -53,6 +73,8 @@ docker compose up -d --build
 ```
 
 The app then runs on http://localhost:3000. The database lives in the volume `gw2-items-data` under `/data`.
+The compose file sets `UPDATE_CHECK: 'on'` (automatic check for a new game build, see Configuration).
+The optional second service `pages-sync` is only started with `--profile pages-sync` (see "Automatic Pages sync").
 
 ## GitHub Pages
 
