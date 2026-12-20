@@ -353,7 +353,8 @@ describe('List: browser logic against server', () => {
         assert.ok(tonics.includes(201) && tonics.includes(202) && tonics.includes(203));
         const gizmoTonics = idsOf('view=tonic&candidate=all&itemType=Gizmo&sort=id');
         assert.ok(gizmoTonics.includes(202) && !gizmoTonics.includes(201) && !gizmoTonics.includes(203));
-        // Tonics of subtype Food stay in the tonic view despite hideCommon, and the subtype filter does not apply there.
+        // Tonics of subtype Food stay in the tonic view despite hideCommon, and the subtype filter does not apply
+        // there.
         assert.deepEqual(idsOf('view=tonic&candidate=all&subtype=Utility&sort=id'), tonics);
         const foods = idsOf('view=consumable&candidate=all&hideCommon=false&subtype=Food&sort=id');
         assert.ok(foods.includes(4) && foods.includes(203) && !foods.includes(8778));
@@ -535,7 +536,8 @@ describe('List: browser logic against server', () => {
         assert.equal(descriptionOfItem(1, 'en'), 'Description of Mini Golem Kit.');
         assert.equal(descriptionOfItem(1, 'de'), 'Beschreibung des Bausatzes.');
         assert.equal(descriptionOfItem(2, 'de'), 'Description of Banner of Strength.'); // no German row: English
-        assert.equal(descriptionOfItem(8778, 'de'), 'Description of Mini Golem Bomb.'); // German text without own description
+        // German text without own description.
+        assert.equal(descriptionOfItem(8778, 'de'), 'Description of Mini Golem Bomb.');
 
         // "description" only occurs in English descriptions, "beschreibung" only in German ones.
         // lang=en searches only the English index; lang=de searches the German OR the English index.

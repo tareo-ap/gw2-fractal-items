@@ -82,7 +82,8 @@ describe('Language (lang=de)', () => {
         assert.deepEqual(await descriptions('lang=de'), {
             1: 'Ein Bausatz für Golems.',
             2: 'Description of Banner of Strength.', // no German row: English
-            3: 'Description of Old Gizmo.', // German row without own description: the fake API (like the real one) returns English
+            // German row without own description: the fake API (like the real one) returns English.
+            3: 'Description of Old Gizmo.',
         });
     });
 

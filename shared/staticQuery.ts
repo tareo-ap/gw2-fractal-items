@@ -97,7 +97,8 @@ export interface StaticDataset {
     baselineId: number | null; // first completed state (full import), whose changes are not exported
     changes: StaticChange[]; // sorted by itemId, then updateId
     changesByUpdate: Map<number, StaticChange[]>;
-    summaries: Map<number, Record<string, unknown>>; // item -> summarize() of the API response (from added/removed entries)
+    // item -> summarize() of the API response (from added/removed entries)
+    summaries: Map<number, Record<string, unknown>>;
 }
 
 /** Sorts the raw files and builds the lookup maps (done once after loading). */

@@ -38,7 +38,8 @@ function saveLayout(layout: Layout) {
 export function ItemListPage({ filters, onChange }: { filters: ListFilters; onChange: FilterChange }) {
     const { t, lang, formatNumber } = useT();
     const { settings, update: updateSettings } = useSettings();
-    const [layout, setLayout] = useState<Layout>(loadLayout); // passing the function (not calling it) runs it only on the first render
+    // Passing the function (not calling it) runs it only on the first render.
+    const [layout, setLayout] = useState<Layout>(loadLayout);
 
     const query = toApiQuery(filters); // query string for the API, also used as part of the cache key
     // queryKey: results are cached per language and filter combination; changing either triggers a new request.

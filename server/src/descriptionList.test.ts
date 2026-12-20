@@ -106,7 +106,8 @@ describe('Description in the list: edge cases', () => {
         assert.deepEqual(both('view=consumable&q=golden&subtype=Food&hideAutoConsumed=false'), [604]);
         assert.deepEqual(both('view=consumable&q=golden&subtype=Utility&hideAutoConsumed=true'), []);
         assert.deepEqual(both('view=consumable&q=golden&subtype=Utility,Generic&hideAutoConsumed=false'), [605, 606]);
-        assert.deepEqual(both('q=golden&view=consumable&hideAutoConsumed=false&sort=name&order=desc'), [604, 606, 605]); // by name: Pie, Pear, Apple
+        // By name: Pie, Pear, Apple.
+        assert.deepEqual(both('q=golden&view=consumable&hideAutoConsumed=false&sort=name&order=desc'), [604, 606, 605]);
     });
 
     it('a word inside markup is searchable', () => {

@@ -85,7 +85,8 @@ export interface ItemListItem {
     id: number;
     name: string; // in the chosen language (lang), falling back to English
     nameEn: string; // always the English name
-    description: string | null; // in the chosen language (fallback English); may contain GW2 markup such as <c=@flavor>…</c>
+    // In the chosen language (fallback English); may contain GW2 markup such as <c=@flavor>…</c>.
+    description: string | null;
     type: ItemType;
     subtype: string | null; // details.type, e.g. Food, Utility, Generic
     rarity: Rarity;
@@ -107,12 +108,20 @@ export interface ItemListQuery {
     q?: string; // full text over name + description; plain number = item ID; "[&...]" = chat link
     view?: ItemView; // Default 'gizmo'
     candidate?: 'yes' | 'no' | 'all'; // Default 'yes'
-    hidePlaceholders?: boolean; // Default true; hides placeholders (empty name, no icon, or name like "((906936))" or "[[913817]]"), in all views
-    hideCommon?: boolean; // Default true; does not apply in the tonic view; hides consumables with subtype Food, Utility, Unlock, Transmutation, Currency as well as Mastery Points, Emote Tomes and currency packs
-    hideAutoConsumed?: boolean; // Default true; in all views; hides items whose English description says they are consumed automatically on acquisition
-    hideGuildHomestead?: boolean; // Default true; in all views; hides guild hall items (details.guild_upgrade_id set) and Consumables/Gizmos mentioning "homestead" in the English name or description
+    // Default true; hides placeholders (empty name, no icon, or name like "((906936))" or "[[913817]]"), in all views.
+    hidePlaceholders?: boolean;
+    // Default true; does not apply in the tonic view. Hides consumables with subtype Food, Utility, Unlock,
+    // Transmutation, Currency as well as Mastery Points, Emote Tomes and currency packs.
+    hideCommon?: boolean;
+    // Default true; in all views. Hides items whose English description says they are consumed automatically on
+    // acquisition.
+    hideAutoConsumed?: boolean;
+    // Default true; in all views. Hides guild hall items (details.guild_upgrade_id set) and Consumables/Gizmos
+    // mentioning "homestead" in the English name or description.
+    hideGuildHomestead?: boolean;
     itemType?: ('Gizmo' | 'Consumable')[]; // only in the tonic view (ignored elsewhere); empty = both
-    subtype?: string[]; // only in the consumable view (ignored elsewhere); one of CONSUMABLE_SUBTYPES, any of the listed; empty = all
+    // Only in the consumable view (ignored elsewhere); one of CONSUMABLE_SUBTYPES, any of the listed; empty = all.
+    subtype?: string[];
     rarity?: Rarity[];
     gameType?: GameType[]; // item must contain all of the listed ones
     testStatus?: TestStatus | 'retest';
@@ -160,7 +169,9 @@ export interface ItemDetail extends ItemListItem {
     restrictions: string[];
     vendorValue: number;
     details: Record<string, unknown> | null; // details object of the API, raw
-    wikiUrl: string; // en: https://wiki.guildwars2.com/wiki/Special:Search/<Name>, de: https://wiki-de.guildwars2.com/wiki/Spezial:Suche/<Name>
+    // en: https://wiki.guildwars2.com/wiki/Special:Search/<Name>
+    // de: https://wiki-de.guildwars2.com/wiki/Spezial:Suche/<Name>
+    wikiUrl: string;
     test: ItemTest;
     history: ItemChange[]; // newest first
 }

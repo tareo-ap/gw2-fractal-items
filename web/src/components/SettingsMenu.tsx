@@ -80,7 +80,8 @@ export function SettingsMenu() {
                     </div>
                     <div className="field">
                         <span className="field-label">{t('settings.accent')}</span>
-                        {/* The `as CSSProperties` cast below is needed because React's style type does not know custom CSS properties (--swatch). */}
+                        {/* The `as CSSProperties` cast below is needed because React's style type does not know custom CSS
+                            properties (--swatch). */}
                         <div className="swatches" role="group" aria-label={t('settings.accent')}>
                             {ACCENT_CHOICES.map((accent) => (
                                 <button
