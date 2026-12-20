@@ -23,7 +23,7 @@ const en = {
     // Header and tabs
     'header.statsUnavailable': 'Statistics unavailable',
     'header.lastUpdate': 'Last update',
-    'header.updateLabel': 'Update:',
+    'header.updateLabel': 'Latest Data:',
     'header.noUpdate': 'none yet',
     'header.export': 'Export',
     'header.exportTitle': 'Download the database as a file (backup)',
@@ -313,7 +313,7 @@ export type Key = keyof typeof en;
 const de: Record<Key, string> = {
     'header.statsUnavailable': 'Kennzahlen nicht verfügbar',
     'header.lastUpdate': 'Letztes Update',
-    'header.updateLabel': 'Update:',
+    'header.updateLabel': 'Latest Data:',
     'header.noUpdate': 'noch keins',
     'header.export': 'Export',
     'header.exportTitle': 'Datenbank als Datei herunterladen (Sicherung)',
