@@ -75,37 +75,40 @@ export function Header({
     return (
         <header className="app-header">
             <div className="header-top">
-                <Link href="/" className="brand">
-                    GW2 Fractal Items
-                </Link>
-                <div className="header-stats small">
-                    {stats.isError && <span className="error">{t('header.statsUnavailable')}</span>}
-                    {statsData && (
-                        <>
-                            <span>
-                                <strong>{formatNumber(statsData.items)}</strong> Items
-                            </span>
-                            {import.meta.env.VITE_DATA_MODE === 'static' ? (
-                                // Pages version: only the data state, none of it can be changed.
-                                <span title={t('header.staticTitle')}>
-                                    {t('header.staticNote', {
-                                        state: statsData.lastUpdate
-                                            ? stateName(statsData.lastUpdate)
-                                            : t('header.noUpdate'),
-                                    })}
+                {/* Title with the key figures below it; this block absorbs the shrinking when space is short. */}
+                <div className="header-title">
+                    <Link href="/" className="brand">
+                        GW2 Fractal Items
+                    </Link>
+                    <div className="header-stats small">
+                        {stats.isError && <span className="error">{t('header.statsUnavailable')}</span>}
+                        {statsData && (
+                            <>
+                                <span>
+                                    <strong>{formatNumber(statsData.items)}</strong> Items
                                 </span>
-                            ) : (
-                                <span title={t('header.lastUpdate')}>
-                                    {t('header.updateLabel')}{' '}
-                                    <strong>
-                                        {statsData.lastUpdate
-                                            ? `${stateName(statsData.lastUpdate)} UTC`
-                                            : t('header.noUpdate')}
-                                    </strong>
-                                </span>
-                            )}
-                        </>
-                    )}
+                                {import.meta.env.VITE_DATA_MODE === 'static' ? (
+                                    // Pages version: only the data state, none of it can be changed.
+                                    <span title={t('header.staticTitle')}>
+                                        {t('header.staticNote', {
+                                            state: statsData.lastUpdate
+                                                ? stateName(statsData.lastUpdate)
+                                                : t('header.noUpdate'),
+                                        })}
+                                    </span>
+                                ) : (
+                                    <span title={t('header.lastUpdate')}>
+                                        {t('header.updateLabel')}{' '}
+                                        <strong>
+                                            {statsData.lastUpdate
+                                                ? `${stateName(statsData.lastUpdate)} UTC`
+                                                : t('header.noUpdate')}
+                                        </strong>
+                                    </span>
+                                )}
+                            </>
+                        )}
+                    </div>
                 </div>
                 {/* Database export and update exist only in the local version (VITE_DATA_MODE=api). */}
                 {import.meta.env.VITE_DATA_MODE !== 'static' && (

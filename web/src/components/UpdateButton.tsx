@@ -10,8 +10,11 @@ import { Link } from './common';
 const utc = (iso: string) => utcStamp(iso).replace('_', ' ');
 
 // The auto check is the server's scheduled look for a new game build (patch) that triggers an update.
-/** "Auto check: daily 06:00, Tue 17:00–19:00 every 30 min (Europe/Berlin) · next: … · last: …" */
-function describeAutoCheck(autoCheck: AutoCheckStatus, t: I18n['t']): string {
+/**
+ * Lines of the auto check text: the schedule ("Auto check: daily 06:00, Tue 17:00–19:00 every 30 min (Europe/Berlin)"),
+ * then "next: …" and "last: …". They are shown one below the other so the header stays one row high.
+ */
+function describeAutoCheck(autoCheck: AutoCheckStatus, t: I18n['t']): string[] {
     const { schedule } = autoCheck;
     const timeZone = schedule.timeZone;
     const parts = [
@@ -32,7 +35,7 @@ function describeAutoCheck(autoCheck: AutoCheckStatus, t: I18n['t']): string {
                 result: t(`autoCheck.${autoCheck.lastResult}`),
             }),
         );
-    return parts.join(' · ');
+    return parts;
 }
 
 // "Update" button: starts an import (reloads all items from the GW2 API) and polls the status while it runs.
@@ -55,7 +58,7 @@ export function UpdateButton() {
     const autoCheck = stats.data?.autoCheck?.enabled ? stats.data.autoCheck : null;
 
     const running = status.data?.running ?? false;
-    const autoCheckText = autoCheck ? describeAutoCheck(autoCheck, t) : '';
+    const autoCheckLines = autoCheck ? describeAutoCheck(autoCheck, t) : [];
 
     // Transition from "running" to "done": reload lists, key figures and updates.
     // useEffect with [running, queryClient]: runs after a render in which one of them changed.
@@ -96,7 +99,7 @@ export function UpdateButton() {
         <div className="update-box">
             <button
                 type="button"
-                className="btn btn-primary"
+                className="btn btn-primary btn-header"
                 onClick={() => start.mutate()}
                 disabled={running || start.isPending}
                 title={t('update.tooltip')}
@@ -137,7 +140,13 @@ export function UpdateButton() {
                     {t('update.lastFailed', { error: data.error ?? t('update.unknownError') })}
                 </span>
             )}
-            {autoCheck && <span className="small muted">{autoCheckText}</span>}
+            {autoCheck && (
+                <div className="auto-check small muted">
+                    {autoCheckLines.map((line) => (
+                        <div key={line}>{line}</div>
+                    ))}
+                </div>
+            )}
             {message && <span className="small muted">{message}</span>}
         </div>
     );
